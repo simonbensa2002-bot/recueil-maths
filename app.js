@@ -215,16 +215,20 @@ function viewPlus() {
   };
   const nich = DATA.niches.map(n => `<article class="ch glass"><div class="row"><div class="grow"><p class="ct">★ ${esc(n.t)} <small style="margin:0">· ${esc(n.ch)}</small></p></div><button class="btn sm" data-act="open" data-s="${n.pdf}" data-ttl="${esc(n.t)}">PDF</button></div></article>`).join('');
   V.innerHTML = `<h1>Plus</h1>
+  <h2 id="hl">Synchronisation</h2>
+  <section class="glass panel">${VKEY
+    ? `<p class="label">Synchronisation automatique <small>activée ✓</small></p><p class="sub" id="syncmsg" style="margin:0 0 10px">${esc(SYNC || 'À jour.')}</p><p class="sub" style="margin:0">Les documents que Claude ajoute arrivent tout seuls à l’ouverture de l’appli, puis marchent sans Wi-Fi. ${have} documents sur cet appareil.</p>
+       <div class="acts"><button class="btn sm" data-act="resync">Vérifier maintenant</button><button class="btn sm" data-act="lock">Désactiver</button></div>`
+    : `<p class="label">Active la synchronisation</p><p class="sub" style="margin-top:0">Tape une seule fois ta phrase secrète sur cet appareil. Ensuite, tout arrive tout seul.</p>
+       <input type="password" id="vpass" class="txt" placeholder="phrase secrète" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+       <div class="acts"><button class="btn pri" data-act="unlock">Activer</button></div><p class="sub" id="syncmsg" style="margin:8px 0 0;min-height:1.2em"></p>`}
+  </section>
   <h2>Ajouter</h2>
-  <section class="glass panel"><p class="sub" style="margin-top:0">Un nouveau DS, un nouveau cours, une fiche : ajoute-le ici, en 20 secondes, directement depuis ton téléphone ou ton PC. Il apparaît tout de suite dans le conseiller et la bibliothèque, sans rien reprogrammer.</p>
-  <div class="acts"><button class="btn pri" data-act="add">＋ Ajouter un PDF</button></div></section>
-  <h2 id="hl">Hors-ligne</h2>
-  <section class="glass panel"><p class="label">Mes PDF dans le téléphone <small>${have} / ${slugs.length}</small></p>
-  <div class="bar"><i style="width:${Math.round(have / slugs.length * 100)}%"></i></div>
-  ${have < slugs.length ? `<p class="sub">Une seule fois : ouvre le dossier <b>recueil-pdf.zip</b> dans Fichiers pour le décompresser, puis choisis ici tous les PDF du dossier. Ils restent ensuite dans l’appli, sans Wi-Fi.</p>` : '<p class="sub">Tous les PDF sont dans l’appli. Tu peux travailler sans Wi-Fi.</p>'}
-  <div class="acts"><label class="btn pri sm" style="cursor:pointer">Importer des PDF<input type="file" id="imp" accept="application/pdf,.pdf" multiple hidden></label>${have ? '<button class="btn sm" data-act="wipe">Supprimer les PDF importés</button>' : ''}</div>
-  <p class="sub" id="impmsg" style="margin-top:10px"></p>
-  <details class="more"><summary>Installer sur l’écran d’accueil (recommandé)</summary><p class="sub" style="margin-top:8px">Dans Safari : Partager, puis « Sur l’écran d’accueil ». Fais-le avant d’importer les PDF : l’appli installée garde ses fichiers sans limite de durée.</p></details></section>
+  <section class="glass panel"><p class="sub" style="margin-top:0">Pour un PDF que tu as sous la main (sans passer par Claude) : ajoute-le ici en 20 secondes. Il reste sur cet appareil.</p>
+  <div class="acts"><button class="btn sm pri" data-act="add">＋ Ajouter un PDF</button></div>
+  <details class="more" style="margin-top:12px"><summary>Importer le dossier recueil-pdf (ancienne méthode)</summary><p class="sub" style="margin-top:8px">${have} / ${slugs.length} PDF du recueil dans l’appli.</p>
+  <div class="acts"><label class="btn sm" style="cursor:pointer">Importer des PDF<input type="file" id="imp" accept="application/pdf,.pdf" multiple hidden></label>${have ? '<button class="btn sm" data-act="wipe">Supprimer les PDF importés</button>' : ''}</div><p class="sub" id="impmsg" style="margin-top:10px"></p></details>
+  <details class="more"><summary>Installer sur l’écran d’accueil (recommandé)</summary><p class="sub" style="margin-top:8px">Dans Safari : Partager, puis « Sur l’écran d’accueil ». L’appli installée garde ses fichiers bien plus longtemps.</p></details></section>
   <h2>★ Trucs niches</h2>${nich}
   <h2>Lacunes</h2><h3>Spécialité</h3>${lac('spe')}<h3>Maths expertes</h3>${lac('exp')}
   <h2>Réglages</h2><section class="glass panel"><button class="btn sm" data-act="reset">Effacer mes statuts, notes et ressentis</button></section>`;
@@ -265,9 +269,12 @@ document.addEventListener('click', e => {
   else if (a === 'undo') { delete S.done[t.dataset.id]; save(); OPEN.add(t.dataset.id); rerenderRes(); }
   else if (a === 'lib') { S.lib[t.dataset.key] = t.dataset.v; save(); updBiblio(); }
   else if (a === 'add') openAdd(t.dataset.k);
+  else if (a === 'unlock') { const p = $('#vpass'); if (!p || !p.value.trim()) return; setSync('Vérification…'); unlock(p.value).then(() => { setSync(''); refresh(); return syncVault(); }).catch(err => setSync(err.message || 'Erreur.')); }
+  else if (a === 'resync') syncVault();
+  else if (a === 'lock') { if (confirm('Désactiver la synchronisation sur cet appareil ?')) { VKEY = null; idbDel('_key').then(() => refresh()); } }
   else if (a === 'delu') { if (confirm('Supprimer ce document de l’appli ?')) removeCustom('docs', t.dataset.id); }
   else if (a === 'delc') { if (confirm('Supprimer ce cours de l’appli ?')) removeCustom('cours', t.dataset.id); }
-  else if (a === 'wipe') { if (confirm('Supprimer les PDF importés de l’appli ? (tes documents ajoutés restent)')) idbKeys().then(ks => Promise.all(ks.filter(k => !String(k).startsWith('u-') && k !== '_custom').map(idbDel))).then(() => idbKeys()).then(ks => { HAVE = new Set(ks); refresh(); }); }
+  else if (a === 'wipe') { if (confirm('Supprimer les PDF importés de l’appli ? (tes documents ajoutés restent)')) idbKeys().then(ks => Promise.all(ks.filter(k => !String(k).startsWith('u-') && !String(k).startsWith('_')).map(idbDel))).then(() => idbKeys()).then(ks => { HAVE = new Set(ks); refresh(); }); }
   else if (a === 'reset') { if (confirm('Effacer tous tes statuts, notes et ressentis ?')) { S = JSON.parse(JSON.stringify(DEF)); save(); refresh(); } }
 });
 document.addEventListener('change', e => {
@@ -305,6 +312,44 @@ async function importFiles(files) {
   const m2 = $('#impmsg'); if (m2) m2.textContent = `${ok} PDF importé${ok > 1 ? 's' : ''}.` + (skip.length ? ` ${skip.length} fichier${skip.length > 1 ? 's' : ''} non reconnu${skip.length > 1 ? 's' : ''} (noms attendus : ceux du dossier recueil-pdf).` : '');
 }
 
+
+
+/* ---------- coffre : PDF chiffrés dans GitHub, reçus et déchiffrés automatiquement ---------- */
+let VKEY = null, SYNC = '';
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unlock(pass) {
+  if (!(window.crypto && crypto.subtle)) throw new Error('Cette page doit être ouverte en https.');
+  const meta = await (await fetch('vault/meta.json', { cache: 'no-store' })).json();
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass.trim().toLowerCase()), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(meta.salt), iterations: meta.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const c = b64(meta.check);
+  try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: c.slice(0, 12) }, key, c.slice(12)); } catch (e) { throw new Error('Phrase secrète incorrecte.'); }
+  VKEY = key; await idbPut('_key', key);
+}
+const setSync = t => { SYNC = t; const el = $('#syncmsg'); if (el) el.textContent = t; };
+let syncing = false;
+async function syncVault() {
+  if (!VKEY || syncing || !navigator.onLine) return; syncing = true;
+  try {
+    let idx; try { idx = await (await fetch('vault/index.json', { cache: 'no-store' })).json(); } catch (e) { return; }
+    let vh = {}; try { vh = JSON.parse(await idbGet('_vh') || '{}'); } catch (e) { }
+    const todo = Object.keys(idx.files).filter(s => !HAVE.has(s) || vh[s] !== idx.files[s].h);
+    let n = 0, bad = 0;
+    for (const s of todo) {
+      setSync(`Réception des documents… ${++n} / ${todo.length}`);
+      try {
+        const r = await fetch('vault/' + s + '.bin'); if (!r.ok) { bad++; continue; }
+        const b = new Uint8Array(await r.arrayBuffer());
+        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, VKEY, b.slice(12));
+        await idbPut(s, pt); HAVE.add(s); vh[s] = idx.files[s].h;
+      } catch (e) { bad++; }
+    }
+    await idbPut('_vh', JSON.stringify(vh));
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
+    setSync(bad ? `${bad} document(s) non reçu(s), réessaie avec du réseau.` : todo.length ? `${todo.length} document(s) reçu(s).` : 'À jour.');
+    if (todo.length && (cur === 'plus')) refresh();
+  } finally { syncing = false; }
+}
 
 /* ---------- ajouter un PDF soi-même ---------- */
 const UKIND = [['ds', 'DS'], ['bb', 'Bac blanc'], ['ic', 'Interro'], ['td', 'TD'], ['exo', 'Exercices'], ['cours', 'Cours / fiche']];
@@ -431,11 +476,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#viewer
 (async function init() {
   try { DATA = await (await fetch('data/docs.json')).json(); }
   catch (e) { V.innerHTML = '<p class="empty">Impossible de charger les données. Ouvre l’appli une première fois avec du réseau.</p>'; return; }
-  HAVE = new Set(await idbKeys()); await loadCustom(); mergeCustom();
+  HAVE = new Set(await idbKeys()); await loadCustom(); mergeCustom(); try { VKEY = await idbGet('_key') || null; } catch (e) { }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
   window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h] && h !== cur) go(h); });
   go(VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'conseiller');
-  syncPub();
+  syncPub(); syncVault();
+  window.addEventListener('online', () => { syncVault(); syncPub(); });
 })();
 
 /* fiches publiées par Claude : téléchargées toutes seules, puis lisibles sans Wi-Fi */
