@@ -231,7 +231,7 @@ function viewPlus() {
   <details class="more"><summary>Installer sur l’écran d’accueil (recommandé)</summary><p class="sub" style="margin-top:8px">Dans Safari : Partager, puis « Sur l’écran d’accueil ». L’appli installée garde ses fichiers bien plus longtemps.</p></details></section>
   <h2>★ Trucs niches</h2>${nich}
   <h2>Lacunes</h2><h3>Spécialité</h3>${lac('spe')}<h3>Maths expertes</h3>${lac('exp')}
-  <h2>Réglages</h2><section class="glass panel"><button class="btn sm" data-act="reset">Effacer mes statuts, notes et ressentis</button></section>`;
+  <h2>Réglages</h2><section class="glass panel"><p class="sub" style="margin-top:0">Version : ${esc(DATA.version || '')} · coffre ${VKEY ? 'activé' : 'non activé'}</p><button class="btn sm" data-act="reset">Effacer mes statuts, notes et ressentis</button></section>`;
   loadMath();
 }
 let mathLoading = false;
