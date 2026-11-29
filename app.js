@@ -61,7 +61,7 @@ const allSlugs = () => {
   const s = new Set();
   DATA.docs.filter(d => !d.u).forEach(d => { s.add(d.pdf); if (d.cor && d.cor !== 'inclus') s.add(d.cor); });
   DATA.cours.filter(c => !c.u).forEach(c => { s.add(c.cours); if (c.fiche) s.add(c.fiche); });
-  DATA.niches.forEach(n => s.add(n.pdf));
+  DATA.niches.filter(n => !n.pub).forEach(n => s.add(n.pdf));
   return [...s];
 };
 
@@ -372,7 +372,7 @@ if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker
 async function pdfBytes(slug) {
   const b = await idbGet(slug);
   if (b) return new Uint8Array(b.slice(0));
-  const r = await fetch('pdf/' + slug + '.pdf'); if (!r.ok) throw new Error('absent');
+  let r = await fetch('pdf/' + slug + '.pdf'); if (!r.ok) r = await fetch('fiches/' + slug + '.pdf'); if (!r.ok) throw new Error('absent');
   const buf = await r.arrayBuffer(); if (!buf.byteLength) throw new Error('absent');
   return new Uint8Array(buf);
 }
@@ -435,5 +435,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#viewer
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
   window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h] && h !== cur) go(h); });
   go(VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'conseiller');
+  syncPub();
 })();
+
+/* fiches publiées par Claude : téléchargées toutes seules, puis lisibles sans Wi-Fi */
+async function syncPub() {
+  const want = [...DATA.niches.filter(n => n.pub).map(n => n.pdf), ...DATA.docs.filter(d => d.pub).flatMap(d => [d.pdf, d.cor && d.cor !== 'inclus' ? d.cor : null]), ...DATA.cours.filter(c => c.pub).flatMap(c => [c.cours, c.fiche])].filter(Boolean);
+  for (const s of want) {
+    if (HAVE.has(s) || !navigator.onLine) continue;
+    try { const r = await fetch('fiches/' + s + '.pdf'); if (r.ok) { await idbPut(s, await r.arrayBuffer()); HAVE.add(s); } } catch (e) { }
+  }
+}
 })();

@@ -16,3 +16,6 @@ Changer le numéro de `SHELL` dans `sw.js` quand les fichiers de l'appli changen
 
 ## Ajouter un document
 Dans l'appli : bouton « ＋ Ajouter un PDF » (onglets Tous les DS, Cours, Plus). Les PDF ajoutés restent dans l'appareil (pas sur GitHub) et ne se synchronisent pas entre appareils.
+
+## Fiches publiées par Claude
+Les fiches que Claude crée dans une discussion sont déposées dans `fiches/` avec une entrée `"pub":1` dans `data/docs.json` : l'appli les télécharge toute seule à l'ouverture, sans import. Seulement du contenu original (fiches, méthodes), jamais les sujets ou cours de tiers.
