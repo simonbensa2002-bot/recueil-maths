@@ -489,7 +489,7 @@ async function syncPub() {
   const want = [...DATA.niches.filter(n => n.pub).map(n => n.pdf), ...DATA.docs.filter(d => d.pub).flatMap(d => [d.pdf, d.cor && d.cor !== 'inclus' ? d.cor : null]), ...DATA.cours.filter(c => c.pub).flatMap(c => [c.cours, c.fiche])].filter(Boolean);
   for (const s of want) {
     if (HAVE.has(s) || !navigator.onLine) continue;
-    try { const r = await fetch('fiches/' + s + '.pdf'); if (r.ok) { await idbPut(s, await r.arrayBuffer()); HAVE.add(s); } } catch (e) { }
+    try { const r = await fetch('fiches/' + s + '.pdf', { cache: 'no-store' }); if (r.ok) { await idbPut(s, await r.arrayBuffer()); HAVE.add(s); } } catch (e) { }
   }
 }
 })();
