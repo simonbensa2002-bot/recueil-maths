@@ -60,7 +60,7 @@ let DATA = null, HAVE = new Set();
 const allSlugs = () => {
   const s = new Set();
   DATA.docs.filter(d => !d.u).forEach(d => { s.add(d.pdf); if (d.cor && d.cor !== 'inclus') s.add(d.cor); });
-  DATA.cours.filter(c => !c.u).forEach(c => { s.add(c.cours); if (c.fiche) s.add(c.fiche); });
+  DATA.cours.filter(c => !c.u && !c.pub).forEach(c => { if (c.cours) s.add(c.cours); if (c.fiche) s.add(c.fiche); });
   DATA.niches.filter(n => !n.pub).forEach(n => s.add(n.pdf));
   return [...s];
 };
@@ -191,7 +191,7 @@ function viewCours() {
   const one = c => {
     const s = chState(c.id), nl = DATA.lac.filter(l => l.m === c.m && l.n === c.n).length;
     return `<article class="ch glass"><div class="row"><div class="grow"><p class="ct"><small>${c.m === 'spe' ? 'Spé' : 'Exp'}${c.u ? ' · ajouté' : ' Ch. ' + c.n}</small>${esc(c.t)}</p>${nl ? `<span class="sub">${nl} lacune${nl > 1 ? 's' : ''} en cours</span>` : ''}</div>
-    <button class="btn pri sm" data-act="open" data-s="${c.cours}" data-ttl="${esc('Cours · ' + c.t)}">Cours</button>
+    ${c.cours ? `<button class="btn pri sm" data-act="open" data-s="${c.cours}" data-ttl="${esc('Cours · ' + c.t)}">Cours</button>` : ''}
     ${c.fiche ? `<button class="btn sm" data-act="open" data-s="${c.fiche}" data-ttl="${esc('Fiche · ' + c.t)}">Fiche</button>` : ''}
     ${c.u ? `<button class="btn sm" data-act="delc" data-id="${c.id}">Supprimer</button>` : ''}</div>
     <div class="row" style="margin-top:10px"><span class="dot" style="background:var(${SCOL[s.st]})"></span>
